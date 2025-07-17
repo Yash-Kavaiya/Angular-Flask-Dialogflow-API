@@ -1,0 +1,14 @@
+<div class="message" [ngClass]="{'user-message': message.isUser, 'bot-message': !message.isUser}">
+  <div class="message-content">
+    <div class="message-text">{{ message.text }}</div>
+    <div class="message-meta">
+      <span class="timestamp">{{ message.timestamp | date:'short' }}</span>
+      <span *ngIf="!message.isUser && message.intent" class="intent">
+        Intent: {{ message.intent }}
+      </span>
+      <span *ngIf="!message.isUser && message.confidence" class="confidence">
+        Confidence: {{ (message.confidence * 100) | number:'1.0-1' }}%
+      </span>
+    </div>
+  </div>
+</div>

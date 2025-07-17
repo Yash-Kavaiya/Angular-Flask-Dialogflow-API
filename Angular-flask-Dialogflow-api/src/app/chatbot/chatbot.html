@@ -1,0 +1,57 @@
+<div class="chatbot-container">
+  <div class="chatbot-header">
+    <h2>Chatbot Assistant</h2>
+    <div class="status-indicators">
+      <div class="connection-status" [ngClass]="{'connected': isConnected, 'disconnected': !isConnected}">
+        <span class="status-dot"></span>
+        {{ isConnected ? 'Connected' : 'Disconnected' }}
+      </div>
+      <button class="new-session-btn" (click)="startNewSession()" [disabled]="isLoading">
+        New Chat
+      </button>
+    </div>
+  </div>
+
+  <div class="messages-container" #messagesContainer>
+    <div class="messages-list">
+      <app-message 
+        *ngFor="let message of messages; trackBy: trackByMessageId" 
+        [message]="message">
+      </app-message>
+      
+      <div *ngIf="isLoading" class="typing-indicator">
+        <div class="typing-dots">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+        <span class="typing-text">Bot is typing...</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="input-container">
+    <div class="input-wrapper">
+      <textarea 
+        [(ngModel)]="newMessage"
+        (keydown)="onKeyPress($event)"
+        placeholder="Type your message here... (Press Enter to send)"
+        class="message-input"
+        rows="1"
+        [disabled]="isLoading || !isConnected">
+      </textarea>
+      <button 
+        (click)="sendMessage()" 
+        class="send-button"
+        [disabled]="!newMessage.trim() || isLoading || !isConnected">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M2,21L23,12L2,3V10L17,12L2,14V21Z" />
+        </svg>
+      </button>
+    </div>
+    
+    <div *ngIf="!isConnected" class="connection-warning">
+      ⚠️ Backend is not connected. Please check if the Flask server is running.
+    </div>
+  </div>
+</div>
