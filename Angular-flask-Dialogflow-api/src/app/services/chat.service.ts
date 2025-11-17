@@ -4,12 +4,22 @@ import { Observable, BehaviorSubject } from 'rxjs';
 import { map, catchError } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 
+export interface MediaAttachment {
+  type: 'image' | 'voice' | 'file';
+  url: string;
+  name: string;
+  size?: number;
+  mimeType?: string;
+  data?: string; // Base64 data for uploads
+}
+
 export interface Message {
   text: string;
   sender: 'user' | 'bot';
   timestamp: Date;
   intent?: string;
   confidence?: number;
+  attachments?: MediaAttachment[];
 }
 
 export interface ChatResponse {
@@ -115,5 +125,64 @@ export class ChatService {
 
   getMessages(): Message[] {
     return this.messagesSubject.value;
+  }
+
+  sendMessageWithMedia(messageText: string, attachments: MediaAttachment[]): Observable<ChatResponse> {
+    // Add user message with attachments immediately
+    this.addMessage({
+      text: messageText,
+      sender: 'user',
+      timestamp: new Date(),
+      attachments: attachments
+    });
+
+    // Create FormData for multipart request
+    const formData = new FormData();
+    formData.append('message', messageText);
+    formData.append('session_id', this.sessionId);
+    formData.append('language_code', 'en');
+
+    // Add attachments
+    attachments.forEach((attachment, index) => {
+      if (attachment.data) {
+        // Convert base64 to blob
+        const blob = this.base64ToBlob(attachment.data, attachment.mimeType || 'application/octet-stream');
+        formData.append(`attachment_${index}`, blob, attachment.name);
+        formData.append(`attachment_${index}_type`, attachment.type);
+      }
+    });
+
+    return this.http.post<ChatResponse>(`${this.apiUrl}/chat/media`, formData).pipe(
+      map((response: ChatResponse) => {
+        // Add bot response
+        this.addMessage({
+          text: response.response,
+          sender: 'bot',
+          timestamp: new Date(),
+          intent: response.intent,
+          confidence: response.confidence
+        });
+        return response;
+      }),
+      catchError((error) => {
+        // Add error message
+        this.addMessage({
+          text: 'Sorry, I encountered an error processing your media. Please try again.',
+          sender: 'bot',
+          timestamp: new Date()
+        });
+        throw error;
+      })
+    );
+  }
+
+  private base64ToBlob(base64: string, mimeType: string): Blob {
+    const byteString = atob(base64.split(',')[1] || base64);
+    const ab = new ArrayBuffer(byteString.length);
+    const ia = new Uint8Array(ab);
+    for (let i = 0; i < byteString.length; i++) {
+      ia[i] = byteString.charCodeAt(i);
+    }
+    return new Blob([ab], { type: mimeType });
   }
 }
