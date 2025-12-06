@@ -9,5 +9,5 @@ import { ChatbotComponent } from './components/chatbot/chatbot.component';
   styleUrl: './app.css'
 })
 export class App {
-  protected readonly title = signal('Angular-flask-Dialogflow-api');
+  protected readonly title = signal('Dialogflow CX Chatbot Templates');
 }
