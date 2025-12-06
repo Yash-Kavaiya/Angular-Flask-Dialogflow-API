@@ -1,296 +1,319 @@
-# Dialogflow CX Chatbot Templates
+# Angular Flask Dialogflow API
 
-A comprehensive full-stack solution for building chatbots using Angular frontend, Flask backend, and Google Dialogflow CX API. This project provides multiple ready-to-use chatbot templates and a complete integration framework.
+A full-stack AI-powered chatbot application built with Angular, Flask, and Google Dialogflow. This application provides an interactive chat interface that leverages Google's Dialogflow natural language understanding to create intelligent conversational experiences.
 
-![Chatbot Templates](https://img.shields.io/badge/Angular-20.1.0-red)
-![Flask](https://img.shields.io/badge/Flask-3.0.0-green)
-![Dialogflow CX](https://img.shields.io/badge/Dialogflow%20CX-API-blue)
+## Features
 
-## 🚀 Features
+- **Modern Angular Frontend**: Built with Angular 20 with server-side rendering support
+- **Flask RESTful API**: Python-based backend with clean API endpoints
+- **Dialogflow Integration**: Powered by Google Dialogflow for natural language processing
+- **Real-time Chat Interface**: Beautiful, responsive chatbot UI with typing indicators
+- **Session Management**: Maintains conversation context across messages
+- **Intent Recognition**: Displays detected intents and confidence scores
+- **Health Monitoring**: Backend connectivity status indicator
+- **Conversation Reset**: Ability to reset chat sessions
 
-- **Angular Frontend**: Modern, responsive chatbot UI with multiple themes
-- **Flask Backend**: RESTful API for Dialogflow CX integration
-- **Multiple Templates**: Pre-configured chatbot templates for different use cases
-- **Real-time Chat**: Live messaging with typing indicators
-- **Session Management**: Persistent chat sessions across interactions
-- **Health Monitoring**: Backend connectivity and status monitoring
-- **Responsive Design**: Mobile-friendly interface
-- **Template Switching**: Easy switching between different chatbot types
+## Project Structure
 
-## 📋 Prerequisites
-
-- Node.js (v18 or higher)
-- Python (v3.8 or higher)
-- Google Cloud Project with Dialogflow CX enabled
-- Google Cloud Service Account with Dialogflow CX permissions
-
-## 🛠️ Installation & Setup
-
-### 1. Clone the Repository
-
-```bash
-git clone https://github.com/Yash-Kavaiya/Angular-Flask-Dialogflow-API.git
-cd Angular-Flask-Dialogflow-API
 ```
+Angular-Flask-Dialogflow-API/
+├── backend/                        # Flask backend
+│   ├── app.py                     # Main Flask application
+│   ├── dialogflow_service.py      # Dialogflow integration service
+│   ├── requirements.txt           # Python dependencies
+│   └── .env.example              # Environment variables template
+│
+└── Angular-flask-Dialogflow-api/  # Angular frontend
+    ├── src/
+    │   ├── app/
+    │   │   ├── components/
+    │   │   │   └── chatbot/      # Chatbot component
+    │   │   ├── services/
+    │   │   │   └── chat.service.ts  # Chat API service
+    │   │   └── ...
+    │   └── environments/          # Environment configurations
+    └── ...
+```
+
+## Prerequisites
+
+- **Node.js** (v18 or higher)
+- **npm** (v9 or higher)
+- **Python** (v3.8 or higher)
+- **pip** (Python package manager)
+- **Google Cloud Platform Account** with Dialogflow API enabled
+- **Dialogflow Agent** set up in Google Cloud
+
+## Setup Instructions
+
+### 1. Google Dialogflow Setup
+
+1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+2. Create a new project or select an existing one
+3. Enable the Dialogflow API for your project
+4. Create a Dialogflow agent:
+   - Go to [Dialogflow Console](https://dialogflow.cloud.google.com/)
+   - Create a new agent
+   - Set up intents, entities, and training phrases
+5. Create a service account:
+   - Go to IAM & Admin > Service Accounts
+   - Create a new service account with Dialogflow API Admin role
+   - Download the JSON key file
 
 ### 2. Backend Setup (Flask)
 
-```bash
-# Navigate to backend directory
-cd backend
+1. Navigate to the backend directory:
+   ```bash
+   cd backend
+   ```
 
-# Install Python dependencies
-pip install -r requirements.txt
+2. Create a virtual environment:
+   ```bash
+   python -m venv venv
 
-# Configure environment variables
-cp .env.example .env
-# Edit .env with your Google Cloud and Dialogflow settings
+   # Activate on Windows
+   venv\Scripts\activate
 
-# Run the Flask server
-python app.py
-```
+   # Activate on macOS/Linux
+   source venv/bin/activate
+   ```
+
+3. Install Python dependencies:
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. Create a `.env` file from the example:
+   ```bash
+   cp .env.example .env
+   ```
+
+5. Configure the `.env` file:
+   ```env
+   FLASK_ENV=development
+   PORT=5000
+   DIALOGFLOW_PROJECT_ID=your-project-id
+   DIALOGFLOW_SESSION_ID=default-session
+   GOOGLE_APPLICATION_CREDENTIALS=/path/to/your/service-account-key.json
+   ```
+
+6. Start the Flask server:
+   ```bash
+   python app.py
+   ```
+
+   The backend will run on `http://localhost:5000`
 
 ### 3. Frontend Setup (Angular)
 
-```bash
-# Navigate to Angular directory
-cd Angular-flask-Dialogflow-api
-
-# Install Node.js dependencies
-npm install
-
-# Build the application
-npm run build
-
-# Serve the application
-npm start
-```
-
-### 4. Google Cloud Configuration
-
-1. **Create a Google Cloud Project**
-2. **Enable Dialogflow CX API**
-3. **Create a Service Account**
-   - Go to IAM & Admin > Service Accounts
-   - Create a new service account
-   - Download the JSON key file
-4. **Set up Dialogflow CX Agent**
-   - Create a new agent in Dialogflow CX Console
-   - Note the Project ID, Location, and Agent ID
-5. **Update Environment Variables**
-   ```env
-   GOOGLE_CLOUD_PROJECT=your-project-id
-   DIALOGFLOW_LOCATION=global
-   DIALOGFLOW_AGENT_ID=your-agent-id
-   GOOGLE_APPLICATION_CREDENTIALS=path/to/service-account-key.json
+1. Navigate to the Angular directory:
+   ```bash
+   cd Angular-flask-Dialogflow-api
    ```
 
-## 🎯 Available Templates
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-### 1. Basic Q&A Bot
-- Simple question and answer functionality
-- General conversation handling
-- Basic FAQ responses
-- Perfect for getting started
+3. Update environment configuration:
+   - Edit `src/environments/environment.ts` if needed
+   - The default API URL is `http://localhost:5000/api`
 
-### 2. Customer Service Bot
-- Support ticket creation
-- Issue escalation workflows
-- Customer data lookup
-- Professional support interface
+4. Start the development server:
+   ```bash
+   npm start
+   ```
 
-### 3. FAQ Bot
-- Predefined question categories
-- Search functionality
-- Structured knowledge base
-- Easy content management
+   The frontend will run on `http://localhost:4200`
 
-### 4. Multi-language Bot
-- Language detection
-- Multi-language responses
-- Cultural adaptation
-- Global support capabilities
+### 4. Verify Installation
 
-## 🏗️ Architecture
+1. Open your browser and navigate to `http://localhost:4200`
+2. You should see the Angular application with the chatbot toggle button in the bottom-right corner
+3. Click the chat button to open the chatbot interface
+4. Check that the status shows "Online" (green dot)
+5. Send a test message to verify the integration
 
-```
-┌─────────────────┐    HTTP/REST    ┌─────────────────┐    gRPC     ┌─────────────────┐
-│                 │    Requests     │                 │   Calls     │                 │
-│  Angular        │◄──────────────► │  Flask          │◄──────────► │  Dialogflow CX  │
-│  Frontend       │                 │  Backend        │             │  API            │
-│                 │                 │                 │             │                 │
-└─────────────────┘                 └─────────────────┘             └─────────────────┘
-       │                                     │                              │
-       │                                     │                              │
-       ▼                                     ▼                              ▼
-┌─────────────────┐                 ┌─────────────────┐             ┌─────────────────┐
-│                 │                 │                 │             │                 │
-│  - Components   │                 │  - REST APIs    │             │  - NLP Engine   │
-│  - Services     │                 │  - Session Mgmt │             │  - Intent Recog │
-│  - Routing      │                 │  - Error Handle │             │  - Entity Extact│
-│  - State Mgmt   │                 │  - CORS Config  │             │  - Fulfillment  │
-│                 │                 │                 │             │                 │
-└─────────────────┘                 └─────────────────┘             └─────────────────┘
-```
+## API Endpoints
 
-## 🔧 API Endpoints
+### Backend API (http://localhost:5000/api)
 
-### Backend Endpoints
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/health` | GET | Health check endpoint |
+| `/chat` | POST | Send message and get bot response |
+| `/intents` | GET | List all available intents |
+| `/session/reset` | POST | Reset conversation session |
+| `/context` | POST | Set context for conversation |
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/health` | Check backend health and Dialogflow connection |
-| POST | `/api/chat` | Send message to chatbot |
-| POST | `/api/session/new` | Create new chat session |
-| GET | `/api/templates` | Get available chatbot templates |
-| GET | `/api/config` | Get current Dialogflow configuration |
+### Example API Requests
 
-### Request/Response Examples
-
-#### Send Message
+**Send a chat message:**
 ```bash
-POST /api/chat
-Content-Type: application/json
-
-{
-  "message": "Hello, how can you help me?",
-  "session_id": "optional-session-id"
-}
+curl -X POST http://localhost:5000/api/chat \
+  -H "Content-Type: application/json" \
+  -d '{
+    "message": "Hello",
+    "session_id": "user-123",
+    "language_code": "en"
+  }'
 ```
 
-Response:
-```json
-{
-  "user_message": "Hello, how can you help me?",
-  "bot_response": "Hi! I'm here to help you with any questions you have.",
-  "session_id": "generated-session-id",
-  "intent": "greeting",
-  "confidence": 0.95
-}
-```
-
-## 🎨 Frontend Components
-
-### ChatbotComponent
-Main chatbot interface with:
-- Message display area
-- Input field with send button
-- Typing indicators
-- Connection status
-- Session management
-
-### TemplatesComponent
-Template selection interface:
-- Template cards with descriptions
-- Feature lists
-- Quick access to chatbot
-- Template switching
-
-### MessageComponent
-Individual message display:
-- User/bot message styling
-- Timestamp display
-- Intent and confidence info
-- Responsive design
-
-## 🚀 Deployment
-
-### Development
+**Check health:**
 ```bash
-# Terminal 1: Start Flask backend
-cd backend
-python app.py
+curl http://localhost:5000/api/health
+```
 
-# Terminal 2: Start Angular frontend
+## Environment Variables
+
+### Backend (.env)
+
+| Variable | Description | Required |
+|----------|-------------|----------|
+| `FLASK_ENV` | Flask environment (development/production) | Yes |
+| `PORT` | Port for Flask server | Yes |
+| `DIALOGFLOW_PROJECT_ID` | Google Cloud project ID | Yes |
+| `DIALOGFLOW_SESSION_ID` | Default session ID | No |
+| `GOOGLE_APPLICATION_CREDENTIALS` | Path to service account JSON | Yes |
+
+### Frontend (environment.ts)
+
+| Variable | Description |
+|----------|-------------|
+| `production` | Production flag |
+| `apiUrl` | Backend API URL |
+
+## Building for Production
+
+### Frontend
+
+```bash
 cd Angular-flask-Dialogflow-api
-npm start
+npm run build
 ```
 
-### Production
+The build artifacts will be stored in the `dist/` directory.
 
-#### Docker Deployment
-```dockerfile
-# Backend Dockerfile
-FROM python:3.9-slim
-COPY backend/ /app
-WORKDIR /app
-RUN pip install -r requirements.txt
-CMD ["gunicorn", "--bind", "0.0.0.0:5000", "app:app"]
+### Backend
 
-# Frontend Dockerfile
-FROM node:18-alpine
-COPY Angular-flask-Dialogflow-api/ /app
-WORKDIR /app
-RUN npm install && npm run build
-FROM nginx:alpine
-COPY --from=0 /app/dist/Angular-flask-Dialogflow-api /usr/share/nginx/html
-```
+For production deployment, use a WSGI server like Gunicorn:
 
-#### Cloud Deployment
-- **Google App Engine**: Deploy Flask backend
-- **Firebase Hosting**: Deploy Angular frontend
-- **Google Cloud Run**: Containerized deployment
-
-## 🔒 Security Considerations
-
-- **API Keys**: Never expose Google Cloud credentials in frontend
-- **CORS**: Configure appropriate CORS policies
-- **Authentication**: Implement user authentication for production
-- **Rate Limiting**: Add rate limiting to prevent abuse
-- **Input Validation**: Sanitize all user inputs
-- **HTTPS**: Use HTTPS in production
-
-## 🧪 Testing
-
-### Backend Tests
 ```bash
-cd backend
-python -m pytest tests/
+gunicorn -w 4 -b 0.0.0.0:5000 app:app
 ```
 
-### Frontend Tests
+## Development
+
+### Running Tests
+
+**Angular tests:**
 ```bash
 cd Angular-flask-Dialogflow-api
 npm test
 ```
 
-### End-to-End Tests
+**Python tests:**
 ```bash
-cd Angular-flask-Dialogflow-api
-npm run e2e
+cd backend
+pytest
 ```
 
-## 🤝 Contributing
+### Code Formatting
+
+The project includes Prettier configuration for Angular:
+```bash
+npm run format
+```
+
+## Troubleshooting
+
+### Backend Issues
+
+1. **Dialogflow Authentication Error**
+   - Verify `GOOGLE_APPLICATION_CREDENTIALS` path is correct
+   - Ensure service account has proper permissions
+   - Check that Dialogflow API is enabled
+
+2. **CORS Errors**
+   - Verify Flask-CORS is installed
+   - Check that frontend URL is allowed in CORS configuration
+
+3. **Import Errors**
+   - Ensure all requirements are installed: `pip install -r requirements.txt`
+   - Verify virtual environment is activated
+
+### Frontend Issues
+
+1. **API Connection Failed**
+   - Check that backend is running on port 5000
+   - Verify `apiUrl` in environment configuration
+   - Check browser console for CORS errors
+
+2. **Component Not Found**
+   - Run `npm install` to ensure all dependencies are installed
+   - Clear cache: `rm -rf node_modules package-lock.json && npm install`
+
+## Technologies Used
+
+### Frontend
+- **Angular 20**: Web framework
+- **RxJS**: Reactive programming
+- **TypeScript**: Programming language
+- **HTML/CSS**: UI styling
+
+### Backend
+- **Flask 3.1**: Web framework
+- **Google Cloud Dialogflow**: NLU service
+- **Python 3.8+**: Programming language
+- **Flask-CORS**: Cross-origin resource sharing
+
+## Features in Detail
+
+### Chat Interface
+- Fixed position chatbot toggle button
+- Slide-up animation for chat window
+- Message history with timestamps
+- Typing indicator while processing
+- Auto-scroll to latest messages
+- Mobile responsive design
+
+### Intent Detection
+- Real-time intent recognition
+- Confidence score display
+- Parameter extraction
+- Context management
+
+### Session Management
+- Unique session IDs per user
+- Conversation context preservation
+- Manual session reset option
+
+## Contributing
 
 1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+2. Create a feature branch: `git checkout -b feature-name`
+3. Commit your changes: `git commit -am 'Add feature'`
+4. Push to the branch: `git push origin feature-name`
+5. Submit a pull request
 
-## 📄 License
+## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License.
 
-## 🆘 Support
+## Support
 
-- **Documentation**: Check the `/docs` folder for detailed guides
-- **Issues**: Report bugs and request features via GitHub Issues
-- **Discussions**: Join community discussions in GitHub Discussions
+For issues and questions:
+- Open an issue on GitHub
+- Check existing documentation
+- Review Dialogflow documentation: https://cloud.google.com/dialogflow/docs
 
-## 🔗 Useful Links
+## Acknowledgments
 
-- [Dialogflow CX Documentation](https://cloud.google.com/dialogflow/cx/docs)
-- [Angular Documentation](https://angular.dev)
-- [Flask Documentation](https://flask.palletsprojects.com/)
-- [Google Cloud Console](https://console.cloud.google.com/)
-
-## 🏆 Acknowledgments
-
-- Google Cloud Dialogflow CX team
-- Angular and Flask communities
-- Contributors and beta testers
+- Angular team for the amazing framework
+- Google Cloud for Dialogflow API
+- Flask community for the excellent web framework
 
 ---
 
-**Built with ❤️ for developers who want to build amazing chatbots**
+**Built with ❤️ using Angular, Flask, and Dialogflow**

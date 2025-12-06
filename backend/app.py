@@ -1,201 +1,236 @@
-"""
-Flask backend for Dialogflow CX API integration with Angular frontend.
-Provides REST API endpoints for chatbot interactions.
-"""
-
 from flask import Flask, request, jsonify
 from flask_cors import CORS
+from dialogflow_service import DialogflowService
 import os
-import logging
-from google.cloud import dialogflowcx
-from google.cloud.dialogflowcx import types
-import uuid
+import base64
+from datetime import datetime
+from werkzeug.utils import secure_filename
+from dotenv import load_dotenv
 
-# Configure logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+# Load environment variables
+load_dotenv()
 
 app = Flask(__name__)
 CORS(app)  # Enable CORS for Angular frontend
 
-# Configuration
-PROJECT_ID = os.getenv('GOOGLE_CLOUD_PROJECT', 'your-project-id')
-LOCATION = os.getenv('DIALOGFLOW_LOCATION', 'global')
-AGENT_ID = os.getenv('DIALOGFLOW_AGENT_ID', 'your-agent-id')
-LANGUAGE_CODE = os.getenv('DIALOGFLOW_LANGUAGE_CODE', 'en')
+# Configure upload settings
+UPLOAD_FOLDER = 'uploads'
+ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'webp', 'webm', 'mp3', 'wav', 'ogg', 'pdf', 'doc', 'docx', 'txt'}
+MAX_CONTENT_LENGTH = 16 * 1024 * 1024  # 16MB max file size
 
-class DialogflowCXService:
-    """Service class for handling Dialogflow CX API interactions."""
-    
-    def __init__(self, project_id, location, agent_id, language_code='en'):
-        self.project_id = project_id
-        self.location = location
-        self.agent_id = agent_id
-        self.language_code = language_code
-        self.session_client = None
-        self._initialize_client()
-    
-    def _initialize_client(self):
-        """Initialize the Dialogflow CX session client."""
-        try:
-            self.session_client = dialogflowcx.SessionsClient()
-            logger.info("Dialogflow CX client initialized successfully")
-        except Exception as e:
-            logger.error(f"Failed to initialize Dialogflow CX client: {e}")
-            self.session_client = None
-    
-    def detect_intent(self, session_id, text_input):
-        """Send text input to Dialogflow CX and get response."""
-        if not self.session_client:
-            return {
-                'error': 'Dialogflow CX client not initialized',
-                'response_text': 'Sorry, the chatbot service is currently unavailable.'
-            }
-        
-        try:
-            # Create session path
-            session_path = self.session_client.session_path(
-                project=self.project_id,
-                location=self.location,
-                agent=self.agent_id,
-                session=session_id
-            )
-            
-            # Create text input
-            text_input = types.TextInput(text=text_input)
-            query_input = types.QueryInput(text=text_input, language_code=self.language_code)
-            
-            # Create request
-            request = types.DetectIntentRequest(
-                session=session_path,
-                query_input=query_input
-            )
-            
-            # Make the request
-            response = self.session_client.detect_intent(request=request)
-            
-            # Extract response text
-            response_text = ""
-            if response.query_result.response_messages:
-                for message in response.query_result.response_messages:
-                    if hasattr(message, 'text') and message.text.text:
-                        response_text += " ".join(message.text.text)
-            
-            return {
-                'response_text': response_text or 'I apologize, but I didn\'t understand that.',
-                'intent': response.query_result.intent.display_name if response.query_result.intent else None,
-                'confidence': response.query_result.intent_detection_confidence,
-                'session_id': session_id
-            }
-            
-        except Exception as e:
-            logger.error(f"Error in detect_intent: {e}")
-            return {
-                'error': str(e),
-                'response_text': 'Sorry, I encountered an error while processing your request.'
-            }
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+app.config['MAX_CONTENT_LENGTH'] = MAX_CONTENT_LENGTH
+
+# Create upload folder if it doesn't exist
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 # Initialize Dialogflow service
-dialogflow_service = DialogflowCXService(PROJECT_ID, LOCATION, AGENT_ID, LANGUAGE_CODE)
+dialogflow_service = DialogflowService(
+    project_id=os.getenv('DIALOGFLOW_PROJECT_ID'),
+    session_id=os.getenv('DIALOGFLOW_SESSION_ID', 'default-session')
+)
+
+def allowed_file(filename):
+    """Check if file extension is allowed"""
+    return '.' in filename and filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 @app.route('/api/health', methods=['GET'])
 def health_check():
-    """Health check endpoint."""
+    """Health check endpoint"""
     return jsonify({
         'status': 'healthy',
-        'message': 'Flask backend is running',
-        'dialogflow_initialized': dialogflow_service.session_client is not None
-    })
+        'message': 'Flask backend is running'
+    }), 200
 
 @app.route('/api/chat', methods=['POST'])
 def chat():
-    """Main chat endpoint for sending messages to Dialogflow CX."""
+    """
+    Handle chat messages and return Dialogflow responses
+    """
     try:
         data = request.get_json()
-        
+
         if not data or 'message' not in data:
-            return jsonify({'error': 'Message is required'}), 400
-        
-        message = data.get('message', '').strip()
-        session_id = data.get('session_id', str(uuid.uuid4()))
-        
-        if not message:
-            return jsonify({'error': 'Message cannot be empty'}), 400
-        
-        # Send message to Dialogflow CX
-        result = dialogflow_service.detect_intent(session_id, message)
-        
+            return jsonify({
+                'error': 'Message is required'
+            }), 400
+
+        user_message = data['message']
+        session_id = data.get('session_id', 'default-session')
+        language_code = data.get('language_code', 'en')
+
+        # Get response from Dialogflow
+        response = dialogflow_service.detect_intent(
+            text=user_message,
+            session_id=session_id,
+            language_code=language_code
+        )
+
         return jsonify({
-            'user_message': message,
-            'bot_response': result.get('response_text', ''),
-            'session_id': session_id,
-            'intent': result.get('intent'),
-            'confidence': result.get('confidence'),
-            'error': result.get('error')
-        })
-        
+            'response': response['fulfillment_text'],
+            'intent': response['intent'],
+            'confidence': response['confidence'],
+            'parameters': response['parameters']
+        }), 200
+
     except Exception as e:
-        logger.error(f"Error in chat endpoint: {e}")
         return jsonify({
-            'error': 'Internal server error',
-            'bot_response': 'Sorry, I encountered an error. Please try again later.'
+            'error': str(e),
+            'message': 'An error occurred while processing your request'
         }), 500
 
-@app.route('/api/session/new', methods=['POST'])
-def new_session():
-    """Create a new chat session."""
-    session_id = str(uuid.uuid4())
-    return jsonify({
-        'session_id': session_id,
-        'message': 'New chat session created'
-    })
+@app.route('/api/chat/media', methods=['POST'])
+def chat_with_media():
+    """
+    Handle chat messages with media attachments (images, voice, files)
+    """
+    try:
+        # Get form data
+        user_message = request.form.get('message', '')
+        session_id = request.form.get('session_id', 'default-session')
+        language_code = request.form.get('language_code', 'en')
 
-@app.route('/api/templates', methods=['GET'])
-def get_templates():
-    """Get available chatbot templates."""
-    templates = [
-        {
-            'id': 'basic',
-            'name': 'Basic Q&A Bot',
-            'description': 'Simple question and answer chatbot for general inquiries',
-            'features': ['Basic conversations', 'FAQ handling', 'Simple responses']
-        },
-        {
-            'id': 'customer_service',
-            'name': 'Customer Service Bot',
-            'description': 'Customer support chatbot with ticket creation and escalation',
-            'features': ['Ticket creation', 'Issue escalation', 'Customer data lookup']
-        },
-        {
-            'id': 'faq',
-            'name': 'FAQ Bot',
-            'description': 'Frequently asked questions chatbot',
-            'features': ['Predefined Q&A', 'Category browsing', 'Search functionality']
-        },
-        {
-            'id': 'multilingual',
-            'name': 'Multi-language Bot',
-            'description': 'Chatbot supporting multiple languages',
-            'features': ['Language detection', 'Multi-language responses', 'Cultural adaptation']
-        }
-    ]
-    
-    return jsonify({'templates': templates})
+        # Process attachments
+        attachments_info = []
+        files = request.files
 
-@app.route('/api/config', methods=['GET'])
-def get_config():
-    """Get current Dialogflow configuration."""
-    return jsonify({
-        'project_id': PROJECT_ID,
-        'location': LOCATION,
-        'agent_id': AGENT_ID,
-        'language_code': LANGUAGE_CODE,
-        'status': 'configured' if dialogflow_service.session_client else 'not_configured'
-    })
+        for key in files:
+            if key.startswith('attachment_'):
+                file = files[key]
+                attachment_type = request.form.get(f'{key}_type', 'file')
+
+                if file and file.filename:
+                    if allowed_file(file.filename):
+                        # Secure the filename
+                        filename = secure_filename(file.filename)
+                        timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')
+                        unique_filename = f"{timestamp}_{filename}"
+
+                        # Save file
+                        filepath = os.path.join(app.config['UPLOAD_FOLDER'], unique_filename)
+                        file.save(filepath)
+
+                        # Get file size
+                        file_size = os.path.getsize(filepath)
+
+                        # Add to attachments info
+                        attachments_info.append({
+                            'type': attachment_type,
+                            'filename': unique_filename,
+                            'original_name': filename,
+                            'size': file_size,
+                            'path': filepath
+                        })
+
+        # Build message for Dialogflow
+        dialogflow_message = user_message
+        if attachments_info:
+            attachment_descriptions = []
+            for att in attachments_info:
+                if att['type'] == 'image':
+                    attachment_descriptions.append(f"[Uploaded image: {att['original_name']}]")
+                elif att['type'] == 'voice':
+                    attachment_descriptions.append(f"[Uploaded voice recording: {att['original_name']}]")
+                elif att['type'] == 'file':
+                    attachment_descriptions.append(f"[Uploaded file: {att['original_name']}]")
+
+            if attachment_descriptions:
+                dialogflow_message += " " + " ".join(attachment_descriptions)
+
+        # Get response from Dialogflow
+        response = dialogflow_service.detect_intent(
+            text=dialogflow_message,
+            session_id=session_id,
+            language_code=language_code
+        )
+
+        return jsonify({
+            'response': response['fulfillment_text'],
+            'intent': response['intent'],
+            'confidence': response['confidence'],
+            'parameters': response['parameters'],
+            'attachments_processed': len(attachments_info),
+            'attachments': attachments_info
+        }), 200
+
+    except Exception as e:
+        return jsonify({
+            'error': str(e),
+            'message': 'An error occurred while processing your request with media'
+        }), 500
+
+@app.route('/api/intents', methods=['GET'])
+def get_intents():
+    """
+    Get all available intents from Dialogflow
+    """
+    try:
+        intents = dialogflow_service.list_intents()
+        return jsonify({
+            'intents': intents
+        }), 200
+    except Exception as e:
+        return jsonify({
+            'error': str(e),
+            'message': 'Failed to fetch intents'
+        }), 500
+
+@app.route('/api/session/reset', methods=['POST'])
+def reset_session():
+    """
+    Reset the current session
+    """
+    try:
+        data = request.get_json()
+        session_id = data.get('session_id', 'default-session')
+
+        # You can implement session reset logic here
+        return jsonify({
+            'message': f'Session {session_id} has been reset',
+            'session_id': session_id
+        }), 200
+    except Exception as e:
+        return jsonify({
+            'error': str(e),
+            'message': 'Failed to reset session'
+        }), 500
+
+@app.route('/api/context', methods=['POST'])
+def set_context():
+    """
+    Set context for Dialogflow conversation
+    """
+    try:
+        data = request.get_json()
+        session_id = data.get('session_id', 'default-session')
+        context_name = data.get('context_name')
+        parameters = data.get('parameters', {})
+        lifespan = data.get('lifespan', 5)
+
+        if not context_name:
+            return jsonify({
+                'error': 'Context name is required'
+            }), 400
+
+        result = dialogflow_service.set_context(
+            session_id=session_id,
+            context_name=context_name,
+            parameters=parameters,
+            lifespan=lifespan
+        )
+
+        return jsonify({
+            'message': 'Context set successfully',
+            'context': result
+        }), 200
+
+    except Exception as e:
+        return jsonify({
+            'error': str(e),
+            'message': 'Failed to set context'
+        }), 500
 
 if __name__ == '__main__':
-    port = int(os.environ.get('PORT', 5000))
-    debug = os.environ.get('DEBUG', 'False').lower() == 'true'
-    
-    logger.info(f"Starting Flask server on port {port}")
+    port = int(os.getenv('PORT', 5000))
+    debug = os.getenv('FLASK_ENV') == 'development'
     app.run(host='0.0.0.0', port=port, debug=debug)
